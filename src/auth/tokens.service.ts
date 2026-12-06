@@ -59,7 +59,7 @@ export class TokensService {
       throw new UnauthorizedException('Refresh token reuse detected');
     }
 
-    if (stored.expiresAt < new Date()) {
+    if (stored.expiresAt <= new Date()) {
       throw new UnauthorizedException('Refresh token expired');
     }
 
@@ -70,7 +70,11 @@ export class TokensService {
       // The revokedAt: null condition makes the check atomic:
       // if a parallel request already rotated this token, nothing is updated
       const { count } = await tx.refreshToken.updateMany({
-        where: { id: stored.id, revokedAt: null },
+        where: {
+          id: stored.id,
+          revokedAt: null,
+          expiresAt: { gt: new Date() },
+        },
         data: { revokedAt: new Date() },
       });
       if (count === 0) {

@@ -57,7 +57,7 @@ export class PasswordResetService {
     });
 
     // One message for every case: unknown, already used or expired link
-    if (!stored || stored.usedAt || stored.expiresAt < new Date()) {
+    if (!stored || stored.usedAt || stored.expiresAt <= new Date()) {
       throw new BadRequestException('Reset link is invalid or expired');
     }
 
@@ -67,7 +67,7 @@ export class PasswordResetService {
       // Atomic "use once": if a parallel request already used the token,
       // nothing is updated and the whole transaction is rolled back
       const { count } = await tx.passwordResetToken.updateMany({
-        where: { id: stored.id, usedAt: null },
+        where: { id: stored.id, usedAt: null, expiresAt: { gt: new Date() } },
         data: { usedAt: new Date() },
       });
       if (count === 0) {
@@ -94,13 +94,16 @@ export class PasswordResetService {
     ttlMinutes: number,
   ): Promise<void> {
     const frontendUrl = this.config.getOrThrow<string>('FRONTEND_URL');
-    const resetUrl = `${frontendUrl}/reset-password?token=${token}`;
+    const resetUrl = new URL(
+      `${frontendUrl.replace(/\/+$/, '')}/reset-password`,
+    );
+    resetUrl.searchParams.set('token', token);
 
     return this.mailService.send(
       passwordResetEmail({
         to: user.email,
         username: user.username,
-        resetUrl,
+        resetUrl: resetUrl.toString(),
         ttlMinutes,
       }),
     );

@@ -98,12 +98,31 @@ describe('TokensService', () => {
       const result = await service.rotateRefreshToken('old-token');
 
       expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-        where: { id: 'token-1', revokedAt: null },
+        where: {
+          id: 'token-1',
+          revokedAt: null,
+          expiresAt: { gt: expect.any(Date) },
+        },
         data: { revokedAt: expect.any(Date) },
       });
       expect(prisma.refreshToken.create).toHaveBeenCalled();
       expect(result.user).toBe(user);
       expect(result.refreshToken.token).not.toBe('old-token');
+    });
+
+    it('rejects a token at the exact expiration time', async () => {
+      jest.useFakeTimers();
+      try {
+        prisma.refreshToken.findUnique.mockResolvedValue(
+          storedToken({ expiresAt: new Date() }),
+        );
+        await expect(service.rotateRefreshToken('expired')).rejects.toThrow(
+          'Refresh token expired',
+        );
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('throws 401 for an unknown token', async () => {

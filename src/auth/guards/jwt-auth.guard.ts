@@ -9,6 +9,7 @@ import { JwtService } from '@nestjs/jwt';
 import { RequestWithUser } from '../auth-user';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { JwtPayload } from '../tokens.service';
+import { Role } from '../../generated/prisma/client';
 
 // Registered globally: every route requires a valid access token
 // unless it is marked with @Public()
@@ -36,6 +37,13 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       const payload = await this.jwt.verifyAsync<JwtPayload>(token);
+      if (
+        typeof payload.sub !== 'string' ||
+        payload.sub.length === 0 ||
+        !Object.values(Role).includes(payload.role)
+      ) {
+        throw new UnauthorizedException('Invalid access token claims');
+      }
       request.user = { id: payload.sub, role: payload.role };
     } catch {
       throw new UnauthorizedException('Access token is invalid or expired');
