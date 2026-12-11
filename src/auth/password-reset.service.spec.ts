@@ -142,7 +142,11 @@ describe('PasswordResetService', () => {
       const { passwordHash } = prisma.user.update.mock.calls[0][0].data;
       expect(await argon2.verify(passwordHash, 'NewPassw0rd!')).toBe(true);
       expect(prisma.passwordResetToken.updateMany).toHaveBeenCalledWith({
-        where: { id: 'reset-1', usedAt: null },
+        where: {
+          id: 'reset-1',
+          usedAt: null,
+          expiresAt: { gt: expect.any(Date) },
+        },
         data: { usedAt: expect.any(Date) },
       });
       expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
@@ -162,6 +166,21 @@ describe('PasswordResetService', () => {
         service.resetPassword('token', 'NewPassw0rd!'),
       ).rejects.toThrow(BadRequestException);
       expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a token at the exact expiration time', async () => {
+      jest.useFakeTimers();
+      try {
+        prisma.passwordResetToken.findUnique.mockResolvedValue(
+          storedToken({ expiresAt: new Date() }),
+        );
+        await expect(
+          service.resetPassword('expired', 'NewPassw0rd!'),
+        ).rejects.toThrow(BadRequestException);
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('throws 400 when a parallel request already used the token', async () => {

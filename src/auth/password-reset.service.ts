@@ -17,7 +17,7 @@ export class PasswordResetService {
     private readonly usersService: UsersService,
     private readonly mailService: MailService,
     private readonly config: ConfigService,
-  ) {}
+  ) { }
 
   async requestReset(email: string): Promise<void> {
     const user = await this.usersService.findByEmail(email);
@@ -51,7 +51,7 @@ export class PasswordResetService {
       where: { tokenHash: hashToken(token) },
     });
 
-    if (!stored || stored.usedAt || stored.expiresAt < new Date()) {
+    if (!stored || stored.usedAt || stored.expiresAt <= new Date()) {
       throw new BadRequestException('Reset link is invalid or expired');
     }
 
@@ -59,7 +59,7 @@ export class PasswordResetService {
 
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.passwordResetToken.updateMany({
-        where: { id: stored.id, usedAt: null },
+        where: { id: stored.id, usedAt: null, expiresAt: { gt: new Date() } },
         data: { usedAt: new Date() },
       });
       if (count === 0) {
@@ -72,13 +72,13 @@ export class PasswordResetService {
       });
 
       await tx.refreshToken.updateMany({
-        where: { userId: stored.userId, revokedAt: null },
+        where: { userId: stored.userId, revokedAt: null, },
         data: { revokedAt: new Date() },
       });
     });
   }
 
-    private sendResetEmail(
+  private sendResetEmail(
     user: User,
     token: string,
     ttlMinutes: number,
