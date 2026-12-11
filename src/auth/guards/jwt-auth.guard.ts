@@ -6,12 +6,11 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
+import { Role } from '../../generated/prisma/client';
 import { RequestWithUser } from '../auth-user';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { JwtPayload } from '../tokens.service';
 
-// Registered globally: every route requires a valid access token
-// unless it is marked with @Public()
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
   constructor(
@@ -34,12 +33,22 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Access token is missing');
     }
 
+    let payload: JwtPayload;
     try {
-      const payload = await this.jwt.verifyAsync<JwtPayload>(token);
-      request.user = { id: payload.sub, role: payload.role };
+      payload = await this.jwt.verifyAsync<JwtPayload>(token);
     } catch {
       throw new UnauthorizedException('Access token is invalid or expired');
     }
+
+    if (
+      typeof payload.sub !== 'string' ||
+      payload.sub.length === 0 ||
+      !Object.values(Role).includes(payload.role)
+    ) {
+      throw new UnauthorizedException('Invalid access token claims');
+    }
+
+    request.user = { id: payload.sub, role: payload.role };
 
     return true;
   }

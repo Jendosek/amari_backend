@@ -23,7 +23,6 @@ const config: Record<string, unknown> = {
   FRONTEND_URL: 'http://localhost:5173',
 };
 
-// The reset email is sent without await, so let it finish before asserting
 const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('PasswordResetService', () => {
