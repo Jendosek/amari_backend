@@ -88,3 +88,47 @@ export function toAdminProduct(p: AdminProductEntity): AdminProductResponse {
     })),
   };
 }
+
+export class AdminProductListItem {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() name: string;
+  @ApiProperty() slug: string;
+  @ApiProperty({ format: 'uuid' }) categoryId: string;
+  @ApiProperty({ description: 'Kopecks' }) price: number;
+  @ApiProperty({ type: Number, nullable: true }) oldPrice: number | null;
+  @ApiProperty() isNew: boolean;
+  @ApiProperty() isBestseller: boolean;
+  @ApiProperty() isActive: boolean;
+  @ApiProperty({ type: String, nullable: true, description: 'First photo' })
+  mainImageUrl: string | null;
+  @ApiProperty({ description: 'Sum of stock over all sizes and colors' })
+  totalStock: number;
+  @ApiProperty() updatedAt: Date;
+}
+
+export class AdminProductListResponse {
+  @ApiProperty({ type: () => [AdminProductListItem] })
+  items: AdminProductListItem[];
+  @ApiProperty({ example: 42 }) total: number;
+  @ApiProperty({ example: 1 }) page: number;
+  @ApiProperty({ example: 20 }) limit: number;
+}
+
+export function toAdminListItem(p: AdminProductEntity): AdminProductListItem {
+  return {
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    categoryId: p.categoryId,
+    price: p.price,
+    oldPrice: p.oldPrice,
+    isNew: p.isNew,
+    isBestseller: p.isBestseller,
+    isActive: p.isActive,
+    mainImageUrl: p.colors[0]?.images[0]?.url ?? null,
+    totalStock: p.colors
+      .flatMap((c) => c.variants)
+      .reduce((sum, v) => sum + v.stock, 0),
+    updatedAt: p.updatedAt,
+  };
+}
