@@ -23,7 +23,6 @@ const config: Record<string, unknown> = {
   FRONTEND_URL: 'http://localhost:5173',
 };
 
-// The reset email is sent without await, so let it finish before asserting
 const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
 
 describe('PasswordResetService', () => {
@@ -86,6 +85,21 @@ describe('PasswordResetService', () => {
       expect(saved.tokenHash).toBe(hashToken(token!));
     });
 
+    it('builds a reset link when FRONTEND_URL has a trailing slash', async () => {
+      const original = config.FRONTEND_URL;
+      config.FRONTEND_URL = 'http://localhost:5173/';
+      try {
+        await service.requestReset(user.email);
+        await flushPromises();
+        const mail = mailService.send.mock.calls[0][0];
+        const url = new URL(mail.text.match(/http\S+/)[0]);
+        expect(url.pathname).toBe('/reset-password');
+        expect(url.searchParams.get('token')).toBeTruthy();
+      } finally {
+        config.FRONTEND_URL = original;
+      }
+    });
+
     it('does nothing for an unknown email', async () => {
       usersService.findByEmail.mockResolvedValue(null);
 
@@ -97,7 +111,6 @@ describe('PasswordResetService', () => {
     });
 
     it('does not fail when the email cannot be sent, but logs the error', async () => {
-      // Replaces the logger output, so the expected error doesn't clutter the test run
       const logError = jest
         .spyOn(Logger.prototype, 'error')
         .mockImplementation(() => undefined);
@@ -128,7 +141,11 @@ describe('PasswordResetService', () => {
       const { passwordHash } = prisma.user.update.mock.calls[0][0].data;
       expect(await argon2.verify(passwordHash, 'NewPassw0rd!')).toBe(true);
       expect(prisma.passwordResetToken.updateMany).toHaveBeenCalledWith({
-        where: { id: 'reset-1', usedAt: null },
+        where: {
+          id: 'reset-1',
+          usedAt: null,
+          expiresAt: { gt: expect.any(Date) },
+        },
         data: { usedAt: expect.any(Date) },
       });
       expect(prisma.refreshToken.updateMany).toHaveBeenCalledWith({
@@ -148,6 +165,21 @@ describe('PasswordResetService', () => {
         service.resetPassword('token', 'NewPassw0rd!'),
       ).rejects.toThrow(BadRequestException);
       expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a token at the exact expiration time', async () => {
+      jest.useFakeTimers();
+      try {
+        prisma.passwordResetToken.findUnique.mockResolvedValue(
+          storedToken({ expiresAt: new Date() }),
+        );
+        await expect(
+          service.resetPassword('expired', 'NewPassw0rd!'),
+        ).rejects.toThrow(BadRequestException);
+        expect(prisma.$transaction).not.toHaveBeenCalled();
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('throws 400 when a parallel request already used the token', async () => {

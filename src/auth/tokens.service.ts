@@ -21,7 +21,7 @@ export class TokensService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
-  ) {}
+  ) { }
 
   signAccessToken(user: Pick<User, 'id' | 'role'>): Promise<string> {
     const payload: JwtPayload = { sub: user.id, role: user.role };
@@ -39,7 +39,6 @@ export class TokensService {
     return { token, expiresAt };
   }
 
-  // Exchanges a valid refresh token for a new one; the old one is revoked
   async rotateRefreshToken(
     token: string,
   ): Promise<{ user: User; refreshToken: IssuedRefreshToken }> {
@@ -53,13 +52,11 @@ export class TokensService {
     }
 
     if (stored.revokedAt) {
-      // A revoked token was used again: it was probably stolen,
-      // so all sessions of this user are terminated
       await this.revokeAllForUser(stored.userId);
       throw new UnauthorizedException('Refresh token reuse detected');
     }
 
-    if (stored.expiresAt < new Date()) {
+    if (stored.expiresAt <= new Date()) {
       throw new UnauthorizedException('Refresh token expired');
     }
 
@@ -67,10 +64,8 @@ export class TokensService {
     const expiresAt = this.refreshExpiresAt();
 
     await this.prisma.$transaction(async (tx) => {
-      // The revokedAt: null condition makes the check atomic:
-      // if a parallel request already rotated this token, nothing is updated
       const { count } = await tx.refreshToken.updateMany({
-        where: { id: stored.id, revokedAt: null },
+        where: { id: stored.id, revokedAt: null, expiresAt: { gt: new Date() }, },
         data: { revokedAt: new Date() },
       });
       if (count === 0) {
@@ -92,8 +87,6 @@ export class TokensService {
     };
   }
 
-  // Used on logout: the token is deleted, not revoked, so a stale copy
-  // (e.g. from another tab) is just invalid and doesn't trigger reuse detection
   async deleteRefreshToken(token: string): Promise<void> {
     await this.prisma.refreshToken.deleteMany({
       where: { tokenHash: hashToken(token) },

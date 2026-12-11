@@ -17,10 +17,8 @@ export class PasswordResetService {
     private readonly usersService: UsersService,
     private readonly mailService: MailService,
     private readonly config: ConfigService,
-  ) {}
+  ) { }
 
-  // Always finishes silently, so the response never reveals
-  // whether an account with this email exists
   async requestReset(email: string): Promise<void> {
     const user = await this.usersService.findByEmail(email);
     if (!user) {
@@ -32,7 +30,6 @@ export class PasswordResetService {
       'PASSWORD_RESET_TTL_MINUTES',
     );
 
-    // Only the latest link stays valid
     await this.prisma.passwordResetToken.deleteMany({
       where: { userId: user.id, usedAt: null },
     });
@@ -44,8 +41,6 @@ export class PasswordResetService {
       },
     });
 
-    // Not awaited: sending takes ~1s, and waiting for it would make
-    // the response for existing emails noticeably slower than for unknown ones
     void this.sendResetEmail(user, token, ttlMinutes).catch((error) =>
       this.logger.error(`Failed to send reset email to ${user.email}`, error),
     );
@@ -56,18 +51,15 @@ export class PasswordResetService {
       where: { tokenHash: hashToken(token) },
     });
 
-    // One message for every case: unknown, already used or expired link
-    if (!stored || stored.usedAt || stored.expiresAt < new Date()) {
+    if (!stored || stored.usedAt || stored.expiresAt <= new Date()) {
       throw new BadRequestException('Reset link is invalid or expired');
     }
 
     const passwordHash = await argon2.hash(newPassword);
 
     await this.prisma.$transaction(async (tx) => {
-      // Atomic "use once": if a parallel request already used the token,
-      // nothing is updated and the whole transaction is rolled back
       const { count } = await tx.passwordResetToken.updateMany({
-        where: { id: stored.id, usedAt: null },
+        where: { id: stored.id, usedAt: null, expiresAt: { gt: new Date() } },
         data: { usedAt: new Date() },
       });
       if (count === 0) {
@@ -79,10 +71,8 @@ export class PasswordResetService {
         data: { passwordHash },
       });
 
-      // Log out everywhere: if the account was compromised,
-      // the attacker's sessions stop working too
       await tx.refreshToken.updateMany({
-        where: { userId: stored.userId, revokedAt: null },
+        where: { userId: stored.userId, revokedAt: null, },
         data: { revokedAt: new Date() },
       });
     });
@@ -94,13 +84,16 @@ export class PasswordResetService {
     ttlMinutes: number,
   ): Promise<void> {
     const frontendUrl = this.config.getOrThrow<string>('FRONTEND_URL');
-    const resetUrl = `${frontendUrl}/reset-password?token=${token}`;
+    const resetUrl = new URL(
+      `${frontendUrl.replace(/\/+$/, '')}/reset-password`,
+    );
+    resetUrl.searchParams.set('token', token);
 
     return this.mailService.send(
       passwordResetEmail({
         to: user.email,
         username: user.username,
-        resetUrl,
+        resetUrl: resetUrl.toString(),
         ttlMinutes,
       }),
     );
