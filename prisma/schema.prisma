@@ -29,6 +29,8 @@ model User {
   refreshTokens       RefreshToken[]
   oauthAccounts       OAuthAccount[]
   passwordResetTokens PasswordResetToken[]
+  wishlistItems       WishlistItem[]
+  recentlyViewed      RecentlyViewed[]
 
   @@map("users")
 }
@@ -109,8 +111,10 @@ model Product {
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 
-  category Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  colors   ProductColor[]
+  category       Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  colors         ProductColor[]
+  wishlistItems  WishlistItem[]
+  recentlyViewed RecentlyViewed[]
 
   @@index([categoryId])
   @@index([price])
@@ -161,4 +165,30 @@ model ProductVariant {
   @@unique([colorId, size])
   @@index([size])
   @@map("product_variants")
+}
+
+model WishlistItem {
+  userId    String   @map("user_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@index([productId])
+  @@map("wishlist_items")
+}
+
+model RecentlyViewed {
+  userId    String   @map("user_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  viewedAt  DateTime @default(now()) @map("viewed_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@index([userId, viewedAt(sort: Desc)])
+  @@map("recently_viewed")
 }
