@@ -86,6 +86,21 @@ describe('PasswordResetService', () => {
       expect(saved.tokenHash).toBe(hashToken(token!));
     });
 
+    it('builds a reset link when FRONTEND_URL has a trailing slash', async () => {
+      const original = config.FRONTEND_URL;
+      config.FRONTEND_URL = 'http://localhost:5173/';
+      try {
+        await service.requestReset(user.email);
+        await flushPromises();
+        const mail = mailService.send.mock.calls[0][0];
+        const url = new URL(mail.text.match(/http\S+/)[0]);
+        expect(url.pathname).toBe('/reset-password');
+        expect(url.searchParams.get('token')).toBeTruthy();
+      } finally {
+        config.FRONTEND_URL = original;
+      }
+    });
+
     it('does nothing for an unknown email', async () => {
       usersService.findByEmail.mockResolvedValue(null);
 
@@ -97,7 +112,6 @@ describe('PasswordResetService', () => {
     });
 
     it('does not fail when the email cannot be sent, but logs the error', async () => {
-      // Replaces the logger output, so the expected error doesn't clutter the test run
       const logError = jest
         .spyOn(Logger.prototype, 'error')
         .mockImplementation(() => undefined);
