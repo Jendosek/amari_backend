@@ -34,7 +34,7 @@ class EnvironmentVariables {
   @IsNotEmpty()
   CORS_ORIGIN: string;
 
-  @IsString()
+    @IsString()
   @MinLength(32)
   JWT_ACCESS_SECRET: string;
 
@@ -77,22 +77,6 @@ class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   GOOGLE_CLIENT_ID: string;
-
-  @IsString()
-  @IsNotEmpty()
-  CLOUDINARY_CLOUD_NAME: string;
-
-  @IsString()
-  @IsNotEmpty()
-  CLOUDINARY_API_KEY: string;
-
-  @IsString()
-  @IsNotEmpty()
-  CLOUDINARY_API_SECRET: string;
-
-  @IsString()
-  @IsNotEmpty()
-  CLOUDINARY_FOLDER: string = 'amari-dev';
 }
 
 export function validateEnv(config: Record<string, unknown>) {
