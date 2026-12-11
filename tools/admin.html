@@ -1,0 +1,1358 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Amari: тимчасова адмінка</title>
+    <!--
+      Dev tool, not part of the store. Works only through the real admin API,
+      so everything done here is also checked by the backend.
+      Open it from a local server (VS Code Live Server, port 5500), not as a
+      file: the page origin must be listed in CORS_ORIGIN.
+    -->
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+        color: #1a1a1a;
+        background: #f5f5f4;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 24px;
+        background: #1a1a1a;
+        color: #fff;
+      }
+      header h1 {
+        font-size: 16px;
+        margin: 0;
+        margin-right: auto;
+      }
+      header button {
+        background: transparent;
+        color: #fff;
+        border-color: #666;
+      }
+      header .tab.active {
+        background: #fff;
+        color: #1a1a1a;
+      }
+      main {
+        max-width: 1180px;
+        margin: 24px auto;
+        padding: 0 24px;
+      }
+      section.card {
+        background: #fff;
+        border: 1px solid #e2e2e0;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 0 0 16px;
+      }
+      h3 {
+        font-size: 15px;
+        margin: 0 0 12px;
+      }
+      button {
+        font: inherit;
+        padding: 6px 12px;
+        border: 1px solid #c9c9c6;
+        border-radius: 6px;
+        background: #fff;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: #1a1a1a;
+      }
+      button.primary {
+        background: #1a1a1a;
+        color: #fff;
+        border-color: #1a1a1a;
+      }
+      button.danger {
+        color: #b42318;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      input,
+      select,
+      textarea {
+        font: inherit;
+        padding: 6px 8px;
+        border: 1px solid #c9c9c6;
+        border-radius: 6px;
+        background: #fff;
+        width: 100%;
+      }
+      textarea {
+        min-height: 80px;
+        resize: vertical;
+      }
+      input[type='checkbox'] {
+        width: auto;
+      }
+      input[type='color'] {
+        width: 44px;
+        padding: 2px;
+        height: 32px;
+      }
+      label {
+        display: block;
+        font-size: 12px;
+        color: #555;
+        margin-bottom: 4px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .checks {
+        display: flex;
+        gap: 20px;
+        margin: 8px 0 16px;
+      }
+      .checks label {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        font-size: 14px;
+        color: #1a1a1a;
+        margin: 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px;
+        border-bottom: 1px solid #eee;
+        vertical-align: middle;
+      }
+      th {
+        font-size: 12px;
+        color: #555;
+        font-weight: 600;
+      }
+      td.thumb img,
+      .no-photo {
+        width: 48px;
+        height: 64px;
+        object-fit: cover;
+        border-radius: 4px;
+        background: #eee;
+        display: block;
+      }
+      .badge {
+        display: inline-block;
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 10px;
+        margin-right: 4px;
+        background: #eee;
+      }
+      .badge.new {
+        background: #dbeafe;
+      }
+      .badge.sale {
+        background: #fee2e2;
+      }
+      .badge.best {
+        background: #fef3c7;
+      }
+      .badge.archived {
+        background: #1a1a1a;
+        color: #fff;
+      }
+      .muted {
+        color: #777;
+        font-size: 12px;
+      }
+      .old-price {
+        text-decoration: line-through;
+        color: #999;
+        margin-left: 6px;
+      }
+      .tree ul {
+        list-style: none;
+        margin: 0;
+        padding-left: 24px;
+      }
+      .tree > ul {
+        padding-left: 0;
+      }
+      .tree li > .row {
+        padding: 6px 0;
+        border-bottom: 1px solid #f0f0f0;
+      }
+      .tree .name {
+        min-width: 220px;
+        font-weight: 500;
+      }
+      .color-card {
+        border: 1px solid #e2e2e0;
+        border-radius: 8px;
+        padding: 16px;
+        margin-bottom: 12px;
+        background: #fafaf9;
+      }
+      .images {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 8px 0 12px;
+      }
+      .image {
+        position: relative;
+        width: 96px;
+      }
+      .image img {
+        width: 96px;
+        height: 128px;
+        object-fit: cover;
+        border-radius: 4px;
+        display: block;
+        background: #eee;
+      }
+      .image .row {
+        gap: 2px;
+        margin-top: 4px;
+        justify-content: center;
+      }
+      .image button {
+        padding: 0 6px;
+      }
+      .image .main {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+      }
+      .variants td {
+        padding: 4px;
+        border: 0;
+      }
+      #toast {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        max-width: 420px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        color: #fff;
+        background: #1a1a1a;
+        white-space: pre-line;
+        display: none;
+        z-index: 10;
+      }
+      #toast.error {
+        background: #b42318;
+      }
+      #login {
+        max-width: 360px;
+        margin: 80px auto;
+      }
+      #login .grid {
+        grid-template-columns: 1fr;
+      }
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header id="topbar" class="hidden">
+      <h1>Amari · адмінка (dev)</h1>
+      <button class="tab" data-tab="products">Товари</button>
+      <button class="tab" data-tab="categories">Категорії</button>
+      <span id="whoami" class="muted"></span>
+      <button id="logout">Вийти</button>
+    </header>
+
+    <!-- Login -->
+    <section id="login" class="card hidden">
+      <h2>Вхід адміністратора</h2>
+      <form id="login-form" class="grid">
+        <div>
+          <label for="api-base">API</label>
+          <input id="api-base" required />
+        </div>
+        <div>
+          <label for="login-email">Email</label>
+          <input
+            id="login-email"
+            type="email"
+            autocomplete="username"
+            required
+          />
+        </div>
+        <div>
+          <label for="login-password">Пароль</label>
+          <input
+            id="login-password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+        <button class="primary" type="submit">Увійти</button>
+      </form>
+    </section>
+
+    <main>
+      <!-- Products: list -->
+      <div id="products-view" class="hidden">
+        <section class="card">
+          <div class="row" style="margin-bottom: 16px">
+            <h2 style="margin: 0; margin-right: auto">Товари</h2>
+            <button class="primary" id="new-product">+ Новий товар</button>
+          </div>
+          <form id="products-filter" class="row" style="margin-bottom: 12px">
+            <input
+              id="filter-search"
+              placeholder="Назва або точний SKU"
+              style="flex: 2; min-width: 200px"
+            />
+            <select
+              id="filter-category"
+              style="flex: 1; min-width: 180px"
+            ></select>
+            <select id="filter-active" style="flex: 1; min-width: 140px">
+              <option value="">Усі</option>
+              <option value="true">Активні</option>
+              <option value="false">Архів</option>
+            </select>
+            <button type="submit">Знайти</button>
+          </form>
+          <table>
+            <thead>
+              <tr>
+                <th></th>
+                <th>Назва</th>
+                <th>Категорія</th>
+                <th>Ціна</th>
+                <th>Залишок</th>
+                <th>Мітки</th>
+                <th>Змінено</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="products-body"></tbody>
+          </table>
+          <div class="row" style="margin-top: 12px; justify-content: flex-end">
+            <span id="products-pages" class="muted"></span>
+            <button id="prev-page">←</button>
+            <button id="next-page">→</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- Products: editor -->
+      <div id="editor-view" class="hidden">
+        <section class="card">
+          <div class="row" style="margin-bottom: 16px">
+            <h2 id="editor-title" style="margin: 0; margin-right: auto"></h2>
+            <button id="editor-cancel">Скасувати</button>
+            <button class="primary" id="editor-save">Зберегти</button>
+          </div>
+          <div class="grid">
+            <div>
+              <label for="p-name">Назва *</label>
+              <input id="p-name" maxlength="200" />
+            </div>
+            <div>
+              <label for="p-slug">Slug (порожній = з назви)</label>
+              <input id="p-slug" placeholder="suknia-midi-z-lonu" />
+            </div>
+            <div>
+              <label for="p-category">Категорія *</label>
+              <select id="p-category"></select>
+            </div>
+          </div>
+          <div class="grid">
+            <div>
+              <label for="p-price">Ціна, ₴ *</label>
+              <input id="p-price" type="number" min="0.01" step="0.01" />
+            </div>
+            <div>
+              <label for="p-old-price">Стара ціна, ₴ (для знижки)</label>
+              <input id="p-old-price" type="number" min="0.01" step="0.01" />
+            </div>
+          </div>
+          <div style="margin-bottom: 12px">
+            <label for="p-description">Опис *</label>
+            <textarea id="p-description" maxlength="5000"></textarea>
+          </div>
+          <div class="grid">
+            <div>
+              <label for="p-composition">Склад</label>
+              <textarea id="p-composition" maxlength="1000"></textarea>
+            </div>
+            <div>
+              <label for="p-care">Догляд</label>
+              <textarea id="p-care" maxlength="1000"></textarea>
+            </div>
+          </div>
+          <div class="checks">
+            <label><input type="checkbox" id="p-is-new" /> New</label>
+            <label
+              ><input type="checkbox" id="p-is-bestseller" /> Bestseller</label
+            >
+            <label
+              ><input type="checkbox" id="p-is-active" /> Активний (не в
+              архіві)</label
+            >
+          </div>
+
+          <div class="row" style="margin-bottom: 12px">
+            <h3 style="margin: 0; margin-right: auto">
+              Кольори, фото й розміри
+            </h3>
+            <button id="add-color">+ Колір</button>
+          </div>
+          <div id="colors"></div>
+        </section>
+      </div>
+
+      <!-- Categories -->
+      <div id="categories-view" class="hidden">
+        <section class="card">
+          <h2>Нова категорія</h2>
+          <form id="category-form" class="row">
+            <input
+              id="c-name"
+              placeholder="Назва"
+              maxlength="100"
+              required
+              style="flex: 2; min-width: 200px"
+            />
+            <select id="c-parent" style="flex: 1; min-width: 180px"></select>
+            <button class="primary" type="submit">Створити</button>
+          </form>
+          <p class="muted">
+            Максимум 2 рівні: верхня категорія → підкатегорія. Slug генерується
+            з назви й не змінюється при перейменуванні.
+          </p>
+        </section>
+        <section class="card">
+          <h2>Дерево категорій</h2>
+          <div id="category-tree" class="tree"></div>
+        </section>
+      </div>
+    </main>
+
+    <div id="toast"></div>
+
+    <script>
+      'use strict';
+
+      // ---------- State ----------
+
+      const state = {
+        // Same host as the page: the refresh cookie is SameSite=Lax, and
+        // localhost vs 127.0.0.1 count as different sites
+        apiBase:
+          localStorage.getItem('amari.apiBase') ||
+          `${location.protocol}//${location.hostname}:3000/api/v1`,
+        accessToken: null,
+        user: null,
+        categories: [], // tree from GET /categories
+        flatCategories: [], // [{ id, label, depth }]
+        list: { page: 1, limit: 20, total: 0 },
+        editing: null, // product id or null for a new one
+        colors: [], // editor state, see emptyColor()
+        freshUploads: new Set(), // uploaded in this editor session, not saved yet
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      // Small DOM builder: text always goes through textContent (no XSS)
+      function h(tag, attrs = {}, ...children) {
+        const el = document.createElement(tag);
+        for (const [key, value] of Object.entries(attrs)) {
+          if (value === undefined || value === null || value === false)
+            continue;
+          if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+          else if (key === 'className') el.className = value;
+          else if (key === 'value') el.value = value;
+          else if (key === 'checked') el.checked = value;
+          else el.setAttribute(key, value === true ? '' : value);
+        }
+        for (const child of children.flat()) {
+          if (child === null || child === undefined || child === false)
+            continue;
+          el.append(child instanceof Node ? child : String(child));
+        }
+        return el;
+      }
+
+      let toastTimer;
+      function toast(message, isError = false) {
+        const el = $('toast');
+        el.textContent = message;
+        el.className = isError ? 'error' : '';
+        el.style.display = 'block';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(
+          () => (el.style.display = 'none'),
+          isError ? 7000 : 3000,
+        );
+      }
+
+      const showError = (error) => toast(error.message || String(error), true);
+
+      // ---------- API ----------
+
+      class ApiError extends Error {
+        constructor(status, message) {
+          super(message);
+          this.status = status;
+        }
+      }
+
+      async function request(
+        path,
+        { method = 'GET', body, form, auth = true } = {},
+      ) {
+        const headers = {};
+        if (auth && state.accessToken) {
+          headers.Authorization = `Bearer ${state.accessToken}`;
+        }
+        if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+        const response = await fetch(state.apiBase + path, {
+          method,
+          headers,
+          // The refresh cookie is needed only by /auth/* routes
+          credentials: path.startsWith('/auth/') ? 'include' : 'omit',
+          body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
+        });
+        if (response.status === 204) return null;
+
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          const message = Array.isArray(data?.message)
+            ? data.message.join('\n')
+            : data?.message || response.statusText;
+          throw new ApiError(response.status, `${response.status}: ${message}`);
+        }
+        return data;
+      }
+
+      // Access token lives 15 minutes: on 401 get a new one and retry once
+      async function api(path, options) {
+        try {
+          return await request(path, options);
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.status !== 401) throw error;
+          if (!(await refreshSession())) {
+            showLogin();
+            throw new Error('Сесія завершилась, увійди знову');
+          }
+          return request(path, options);
+        }
+      }
+
+      async function refreshSession() {
+        try {
+          const session = await request('/auth/refresh', {
+            method: 'POST',
+            auth: false,
+          });
+          return acceptSession(session);
+        } catch {
+          return false;
+        }
+      }
+
+      function acceptSession(session) {
+        if (session.user.role !== 'ADMIN') {
+          state.accessToken = null;
+          throw new Error('Цей акаунт не має ролі ADMIN');
+        }
+        state.accessToken = session.accessToken;
+        state.user = session.user;
+        return true;
+      }
+
+      // ---------- Helpers ----------
+
+      const toKopecks = (value) => Math.round(Number(value) * 100);
+      const fromKopecks = (value) => (value / 100).toFixed(2);
+      const formatPrice = (kopecks) =>
+        `${(kopecks / 100).toLocaleString('uk-UA', { minimumFractionDigits: 2 })} ₴`;
+
+      // Cloudinary can resize on the fly: thumbnails instead of full photos
+      const thumb = (url, w, hgt) =>
+        url.replace(
+          '/upload/',
+          `/upload/c_fill,w_${w * 2},h_${hgt * 2},q_auto,f_auto/`,
+        );
+
+      function categoryLabel(id) {
+        return state.flatCategories.find((c) => c.id === id)?.label ?? '—';
+      }
+
+      function fillCategorySelect(
+        select,
+        { emptyLabel, topLevelOnly = false } = {},
+      ) {
+        const current = select.value;
+        select.replaceChildren(
+          ...(emptyLabel !== undefined
+            ? [h('option', { value: '' }, emptyLabel)]
+            : []),
+          ...state.flatCategories
+            .filter((c) => !topLevelOnly || c.depth === 0)
+            .map((c) => h('option', { value: c.id }, c.label)),
+        );
+        select.value = current;
+      }
+
+      // ---------- Navigation ----------
+
+      function showLogin() {
+        state.accessToken = null;
+        $('topbar').classList.add('hidden');
+        for (const id of ['products-view', 'editor-view', 'categories-view']) {
+          $(id).classList.add('hidden');
+        }
+        $('api-base').value = state.apiBase;
+        $('login').classList.remove('hidden');
+      }
+
+      async function enterApp() {
+        $('login').classList.add('hidden');
+        $('topbar').classList.remove('hidden');
+        $('whoami').textContent = state.user.email;
+        await loadCategories();
+        showTab('products');
+      }
+
+      function showTab(tab) {
+        for (const button of document.querySelectorAll('.tab')) {
+          button.classList.toggle('active', button.dataset.tab === tab);
+        }
+        $('products-view').classList.toggle('hidden', tab !== 'products');
+        $('categories-view').classList.toggle('hidden', tab !== 'categories');
+        $('editor-view').classList.add('hidden');
+        if (tab === 'products') loadProducts().catch(showError);
+        if (tab === 'categories') renderCategories();
+      }
+
+      // ---------- Categories ----------
+
+      async function loadCategories() {
+        state.categories = await api('/categories');
+        state.flatCategories = [];
+        const walk = (nodes, prefix, depth) => {
+          for (const node of nodes) {
+            const label = prefix ? `${prefix} / ${node.name}` : node.name;
+            state.flatCategories.push({ id: node.id, label, depth });
+            walk(node.children, label, depth + 1);
+          }
+        };
+        walk(state.categories, '', 0);
+        fillCategorySelect($('filter-category'), {
+          emptyLabel: 'Усі категорії',
+        });
+        fillCategorySelect($('p-category'), { emptyLabel: '— обери —' });
+        fillCategorySelect($('c-parent'), {
+          emptyLabel: '— верхній рівень —',
+          topLevelOnly: true,
+        });
+      }
+
+      function renderCategories() {
+        const renderNodes = (nodes) =>
+          h(
+            'ul',
+            {},
+            nodes.map((node) =>
+              h(
+                'li',
+                {},
+                h(
+                  'div',
+                  { className: 'row' },
+                  h('span', { className: 'name' }, node.name),
+                  h(
+                    'span',
+                    { className: 'muted', style: 'margin-right:auto' },
+                    node.slug,
+                  ),
+                  h(
+                    'button',
+                    { onclick: () => renameCategory(node) },
+                    'Перейменувати',
+                  ),
+                  h(
+                    'button',
+                    {
+                      className: 'danger',
+                      onclick: () => deleteCategory(node),
+                    },
+                    'Видалити',
+                  ),
+                ),
+                node.children.length ? renderNodes(node.children) : null,
+              ),
+            ),
+          );
+        $('category-tree').replaceChildren(
+          state.categories.length
+            ? renderNodes(state.categories)
+            : h('p', {}, 'Категорій ще немає'),
+        );
+      }
+
+      async function renameCategory(node) {
+        const name = prompt('Нова назва', node.name)?.trim();
+        if (!name || name === node.name) return;
+        try {
+          await api(`/admin/categories/${node.id}`, {
+            method: 'PATCH',
+            body: { name },
+          });
+          await loadCategories();
+          renderCategories();
+          toast('Перейменовано');
+        } catch (error) {
+          showError(error);
+        }
+      }
+
+      async function deleteCategory(node) {
+        if (!confirm(`Видалити категорію «${node.name}»?`)) return;
+        try {
+          await api(`/admin/categories/${node.id}`, { method: 'DELETE' });
+          await loadCategories();
+          renderCategories();
+          toast('Видалено');
+        } catch (error) {
+          showError(error);
+        }
+      }
+
+      $('category-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const body = { name: $('c-name').value.trim() };
+        if ($('c-parent').value) body.parentId = $('c-parent').value;
+        try {
+          await api('/admin/categories', { method: 'POST', body });
+          $('c-name').value = '';
+          await loadCategories();
+          renderCategories();
+          toast('Категорію створено');
+        } catch (error) {
+          showError(error);
+        }
+      });
+
+      // ---------- Products: list ----------
+
+      async function loadProducts() {
+        const params = new URLSearchParams({
+          page: state.list.page,
+          limit: state.list.limit,
+        });
+        const search = $('filter-search').value.trim();
+        if (search) params.set('search', search);
+        if ($('filter-category').value)
+          params.set('categoryId', $('filter-category').value);
+        if ($('filter-active').value)
+          params.set('isActive', $('filter-active').value);
+
+        const data = await api(`/admin/products?${params}`);
+        state.list.total = data.total;
+        renderProducts(data.items);
+      }
+
+      function renderProducts(items) {
+        const body = $('products-body');
+        if (!items.length) {
+          body.replaceChildren(
+            h(
+              'tr',
+              {},
+              h('td', { colspan: 8, className: 'muted' }, 'Нічого не знайдено'),
+            ),
+          );
+        } else {
+          body.replaceChildren(
+            ...items.map((p) => {
+              const isSale = p.oldPrice !== null && p.oldPrice > p.price;
+              return h(
+                'tr',
+                {},
+                h(
+                  'td',
+                  { className: 'thumb' },
+                  p.mainImageUrl
+                    ? h('img', { src: thumb(p.mainImageUrl, 48, 64), alt: '' })
+                    : h('div', { className: 'no-photo' }),
+                ),
+                h(
+                  'td',
+                  {},
+                  h('div', {}, p.name),
+                  h('div', { className: 'muted' }, p.slug),
+                ),
+                h('td', {}, categoryLabel(p.categoryId)),
+                h(
+                  'td',
+                  {},
+                  formatPrice(p.price),
+                  isSale
+                    ? h(
+                        'span',
+                        { className: 'old-price' },
+                        formatPrice(p.oldPrice),
+                      )
+                    : null,
+                ),
+                h('td', {}, p.totalStock),
+                h(
+                  'td',
+                  {},
+                  p.isNew ? h('span', { className: 'badge new' }, 'New') : null,
+                  isSale
+                    ? h('span', { className: 'badge sale' }, 'Sale')
+                    : null,
+                  p.isBestseller
+                    ? h('span', { className: 'badge best' }, 'Bestseller')
+                    : null,
+                  p.isActive
+                    ? null
+                    : h('span', { className: 'badge archived' }, 'Архів'),
+                ),
+                h(
+                  'td',
+                  { className: 'muted' },
+                  new Date(p.updatedAt).toLocaleString('uk-UA'),
+                ),
+                h(
+                  'td',
+                  {},
+                  h(
+                    'div',
+                    { className: 'row' },
+                    h(
+                      'button',
+                      { onclick: () => openEditor(p.id) },
+                      'Редагувати',
+                    ),
+                    h(
+                      'button',
+                      { onclick: () => toggleArchive(p) },
+                      p.isActive ? 'В архів' : 'Відновити',
+                    ),
+                  ),
+                ),
+              );
+            }),
+          );
+        }
+        const pages = Math.max(
+          1,
+          Math.ceil(state.list.total / state.list.limit),
+        );
+        $('products-pages').textContent =
+          `Сторінка ${state.list.page} з ${pages} · усього ${state.list.total}`;
+        $('prev-page').disabled = state.list.page <= 1;
+        $('next-page').disabled = state.list.page >= pages;
+      }
+
+      async function toggleArchive(product) {
+        try {
+          await api(`/admin/products/${product.id}`, {
+            method: 'PATCH',
+            body: { isActive: !product.isActive },
+          });
+          toast(product.isActive ? 'Перенесено в архів' : 'Відновлено');
+          await loadProducts();
+        } catch (error) {
+          showError(error);
+        }
+      }
+
+      $('products-filter').addEventListener('submit', (event) => {
+        event.preventDefault();
+        state.list.page = 1;
+        loadProducts().catch(showError);
+      });
+      $('prev-page').addEventListener('click', () => {
+        state.list.page -= 1;
+        loadProducts().catch(showError);
+      });
+      $('next-page').addEventListener('click', () => {
+        state.list.page += 1;
+        loadProducts().catch(showError);
+      });
+
+      // ---------- Products: editor ----------
+
+      const emptyVariant = () => ({ size: '', sku: '', stock: 0 });
+      const emptyColor = () => ({
+        name: '',
+        hex: '#1A1A1A',
+        images: [],
+        variants: [emptyVariant()],
+        uploading: 0,
+      });
+
+      async function openEditor(id = null) {
+        state.editing = id;
+        state.freshUploads.clear();
+        let product = null;
+        if (id) {
+          try {
+            product = await api(`/admin/products/${id}`);
+          } catch (error) {
+            showError(error);
+            return;
+          }
+        }
+        $('editor-title').textContent = product
+          ? `Редагування: ${product.name}`
+          : 'Новий товар';
+        $('p-name').value = product?.name ?? '';
+        $('p-slug').value = product?.slug ?? '';
+        $('p-category').value = product?.categoryId ?? '';
+        $('p-price').value = product ? fromKopecks(product.price) : '';
+        $('p-old-price').value = product?.oldPrice
+          ? fromKopecks(product.oldPrice)
+          : '';
+        $('p-description').value = product?.description ?? '';
+        $('p-composition').value = product?.composition ?? '';
+        $('p-care').value = product?.care ?? '';
+        $('p-is-new').checked = product?.isNew ?? false;
+        $('p-is-bestseller').checked = product?.isBestseller ?? false;
+        $('p-is-active').checked = product?.isActive ?? true;
+        state.colors = product
+          ? product.colors.map((c) => ({
+              name: c.name,
+              hex: c.hex,
+              images: c.images.map(({ url, publicId }) => ({ url, publicId })),
+              variants: c.variants.map(({ size, sku, stock }) => ({
+                size,
+                sku,
+                stock,
+              })),
+              uploading: 0,
+            }))
+          : [emptyColor()];
+        renderColors();
+        $('products-view').classList.add('hidden');
+        $('editor-view').classList.remove('hidden');
+        window.scrollTo(0, 0);
+      }
+
+      async function closeEditor({ saved }) {
+        // Photos uploaded but never saved to a product would stay on
+        // Cloudinary forever: remove them when the edit is cancelled
+        if (!saved) {
+          for (const publicId of state.freshUploads) {
+            api(`/admin/uploads?publicId=${encodeURIComponent(publicId)}`, {
+              method: 'DELETE',
+            }).catch(() => {});
+          }
+        }
+        state.freshUploads.clear();
+        $('editor-view').classList.add('hidden');
+        $('products-view').classList.remove('hidden');
+        await loadProducts().catch(showError);
+      }
+
+      function move(array, index, delta) {
+        const target = index + delta;
+        if (target < 0 || target >= array.length) return;
+        [array[index], array[target]] = [array[target], array[index]];
+      }
+
+      function renderColors() {
+        $('colors').replaceChildren(...state.colors.map(renderColor));
+      }
+
+      function renderColor(color, index) {
+        const bind = (key) => (event) => (color[key] = event.target.value);
+        return h(
+          'div',
+          { className: 'color-card' },
+          h(
+            'div',
+            { className: 'row', style: 'margin-bottom:8px' },
+            h('input', {
+              placeholder: 'Назва кольору, напр. Чорний',
+              value: color.name,
+              maxlength: 50,
+              style: 'max-width:260px',
+              oninput: bind('name'),
+            }),
+            h('input', {
+              type: 'color',
+              value: color.hex,
+              oninput: (event) => {
+                color.hex = event.target.value.toUpperCase();
+                event.target.nextSibling.value = color.hex;
+              },
+            }),
+            h('input', {
+              value: color.hex,
+              maxlength: 7,
+              style: 'max-width:100px',
+              oninput: (event) => {
+                color.hex = event.target.value.trim().toUpperCase();
+                if (/^#[0-9A-F]{6}$/.test(color.hex)) {
+                  event.target.previousSibling.value = color.hex;
+                }
+              },
+            }),
+            h('span', { style: 'margin-left:auto' }),
+            h(
+              'button',
+              {
+                onclick: () => (move(state.colors, index, -1), renderColors()),
+              },
+              '↑',
+            ),
+            h(
+              'button',
+              { onclick: () => (move(state.colors, index, 1), renderColors()) },
+              '↓',
+            ),
+            h(
+              'button',
+              {
+                className: 'danger',
+                onclick: () => {
+                  for (const image of color.images) dropImage(image);
+                  state.colors.splice(index, 1);
+                  renderColors();
+                },
+              },
+              'Видалити колір',
+            ),
+          ),
+          h('label', {}, 'Фото (перше — головне). JPEG, PNG або WebP до 5 МБ'),
+          h(
+            'div',
+            { className: 'images' },
+            color.images.map((image, i) =>
+              h(
+                'div',
+                { className: 'image' },
+                h('img', { src: thumb(image.url, 96, 128), alt: '' }),
+                i === 0
+                  ? h('span', { className: 'badge main' }, 'головне')
+                  : null,
+                h(
+                  'div',
+                  { className: 'row' },
+                  h(
+                    'button',
+                    {
+                      title: 'Лівіше',
+                      onclick: () => (
+                        move(color.images, i, -1),
+                        renderColors()
+                      ),
+                    },
+                    '←',
+                  ),
+                  h(
+                    'button',
+                    {
+                      title: 'Правіше',
+                      onclick: () => (move(color.images, i, 1), renderColors()),
+                    },
+                    '→',
+                  ),
+                  h(
+                    'button',
+                    {
+                      className: 'danger',
+                      title: 'Прибрати',
+                      onclick: () => {
+                        dropImage(image);
+                        color.images.splice(i, 1);
+                        renderColors();
+                      },
+                    },
+                    '×',
+                  ),
+                ),
+              ),
+            ),
+            color.uploading
+              ? h(
+                  'div',
+                  { className: 'muted' },
+                  `Завантаження… (${color.uploading})`,
+                )
+              : null,
+          ),
+          h('input', {
+            type: 'file',
+            accept: 'image/jpeg,image/png,image/webp',
+            multiple: true,
+            style: 'width:auto;margin-bottom:12px',
+            onchange: (event) => uploadImages(color, [...event.target.files]),
+          }),
+          h('label', {}, 'Розміри (у порядку показу: S, M, L…)'),
+          h(
+            'table',
+            { className: 'variants' },
+            h(
+              'tr',
+              {},
+              h('th', {}, 'Розмір'),
+              h('th', {}, 'SKU (унікальний)'),
+              h('th', {}, 'Кількість'),
+              h('th', {}),
+            ),
+            color.variants.map((variant, i) =>
+              h(
+                'tr',
+                {},
+                h(
+                  'td',
+                  {},
+                  h('input', {
+                    value: variant.size,
+                    maxlength: 20,
+                    placeholder: 'M',
+                    oninput: (e) => (variant.size = e.target.value),
+                  }),
+                ),
+                h(
+                  'td',
+                  {},
+                  h('input', {
+                    value: variant.sku,
+                    maxlength: 64,
+                    placeholder: 'AM-D1-BLK-M',
+                    oninput: (e) => (variant.sku = e.target.value),
+                  }),
+                ),
+                h(
+                  'td',
+                  {},
+                  h('input', {
+                    type: 'number',
+                    min: 0,
+                    value: variant.stock,
+                    oninput: (e) => (variant.stock = e.target.value),
+                  }),
+                ),
+                h(
+                  'td',
+                  {},
+                  h(
+                    'button',
+                    {
+                      className: 'danger',
+                      onclick: () => (
+                        color.variants.splice(i, 1),
+                        renderColors()
+                      ),
+                    },
+                    '×',
+                  ),
+                ),
+              ),
+            ),
+          ),
+          h(
+            'button',
+            {
+              style: 'margin-top:8px',
+              onclick: () => (
+                color.variants.push(emptyVariant()),
+                renderColors()
+              ),
+            },
+            '+ Розмір',
+          ),
+        );
+      }
+
+      // Removing a photo uploaded in this session deletes it from Cloudinary
+      // right away; photos already saved are cleaned up by the backend on save
+      function dropImage(image) {
+        if (!state.freshUploads.has(image.publicId)) return;
+        state.freshUploads.delete(image.publicId);
+        api(`/admin/uploads?publicId=${encodeURIComponent(image.publicId)}`, {
+          method: 'DELETE',
+        }).catch(() => {});
+      }
+
+      async function uploadImages(color, files) {
+        color.uploading += files.length;
+        renderColors();
+        for (const file of files) {
+          const form = new FormData();
+          form.append('file', file);
+          try {
+            const uploaded = await api('/admin/uploads', {
+              method: 'POST',
+              form,
+            });
+            state.freshUploads.add(uploaded.publicId);
+            color.images.push({
+              url: uploaded.url,
+              publicId: uploaded.publicId,
+            });
+          } catch (error) {
+            toast(`${file.name}: ${error.message}`, true);
+          } finally {
+            color.uploading -= 1;
+            renderColors();
+          }
+        }
+      }
+
+      function buildPayload() {
+        const text = (id) => $(id).value.trim();
+        const payload = {
+          name: text('p-name'),
+          description: text('p-description'),
+          categoryId: $('p-category').value,
+          price: toKopecks($('p-price').value),
+          isNew: $('p-is-new').checked,
+          isBestseller: $('p-is-bestseller').checked,
+          isActive: $('p-is-active').checked,
+          colors: state.colors.map((c) => ({
+            name: c.name.trim(),
+            hex: c.hex,
+            images: c.images,
+            variants: c.variants.map((v) => ({
+              size: v.size.trim(),
+              sku: v.sku.trim(),
+              stock: Number(v.stock),
+            })),
+          })),
+        };
+        if (text('p-slug')) payload.slug = text('p-slug');
+        // On edit an emptied field must be sent as null to clear it
+        const optional = (key, value) => {
+          if (value) payload[key] = value;
+          else if (state.editing) payload[key] = null;
+        };
+        optional(
+          'oldPrice',
+          $('p-old-price').value ? toKopecks($('p-old-price').value) : null,
+        );
+        optional('composition', text('p-composition'));
+        optional('care', text('p-care'));
+        return payload;
+      }
+
+      // Quick checks for obvious mistakes; the backend validates everything anyway
+      function precheck(payload) {
+        if (!payload.categoryId) return 'Обери категорію';
+        if (!payload.price) return 'Вкажи ціну';
+        if (!payload.colors.length) return 'Додай хоча б один колір';
+        if (state.colors.some((c) => c.uploading))
+          return 'Дочекайся завантаження фото';
+        return null;
+      }
+
+      $('editor-save').addEventListener('click', async () => {
+        const payload = buildPayload();
+        const problem = precheck(payload);
+        if (problem) return toast(problem, true);
+
+        const button = $('editor-save');
+        button.disabled = true;
+        try {
+          await api(
+            state.editing
+              ? `/admin/products/${state.editing}`
+              : '/admin/products',
+            {
+              method: state.editing ? 'PATCH' : 'POST',
+              body: payload,
+            },
+          );
+          toast(state.editing ? 'Збережено' : 'Товар створено');
+          await closeEditor({ saved: true });
+        } catch (error) {
+          showError(error);
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      $('editor-cancel').addEventListener('click', () =>
+        closeEditor({ saved: false }),
+      );
+      $('add-color').addEventListener('click', () => {
+        state.colors.push(emptyColor());
+        renderColors();
+      });
+      $('new-product').addEventListener('click', () => openEditor());
+
+      // ---------- Session ----------
+
+      $('login-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        state.apiBase = $('api-base').value.trim().replace(/\/$/, '');
+        localStorage.setItem('amari.apiBase', state.apiBase);
+        try {
+          const session = await request('/auth/login', {
+            method: 'POST',
+            auth: false,
+            body: {
+              email: $('login-email').value.trim(),
+              password: $('login-password').value,
+            },
+          });
+          acceptSession(session);
+          $('login-password').value = '';
+          await enterApp();
+        } catch (error) {
+          showError(error);
+        }
+      });
+
+      $('logout').addEventListener('click', async () => {
+        await request('/auth/logout', { method: 'POST' }).catch(() => {});
+        showLogin();
+      });
+
+      for (const button of document.querySelectorAll('.tab')) {
+        button.addEventListener('click', () => showTab(button.dataset.tab));
+      }
+
+      (async () => {
+        if (await refreshSession()) {
+          await enterApp().catch(showError);
+        } else {
+          showLogin();
+        }
+      })();
+    </script>
+  </body>
+</html>
