@@ -7,7 +7,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Role } from '../../generated/prisma/client';
-import { RequestWithUser } from '../auth-user';
+import { AuthUser, RequestWithUser } from '../auth-user';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { JwtPayload } from '../tokens.service';
 
@@ -23,16 +23,24 @@ export class JwtAuthGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
+    const request = context.switchToHttp().getRequest<RequestWithUser>();
+    const token = this.extractBearerToken(request);
+
     if (isPublic) {
+      if (token) {
+        request.user = await this.verify(token).catch(() => undefined);
+      }
       return true;
     }
 
-    const request = context.switchToHttp().getRequest<RequestWithUser>();
-    const token = this.extractBearerToken(request);
     if (!token) {
       throw new UnauthorizedException('Access token is missing');
     }
+    request.user = await this.verify(token);
+    return true;
+  }
 
+  private async verify(token: string): Promise<AuthUser> {
     let payload: JwtPayload;
     try {
       payload = await this.jwt.verifyAsync<JwtPayload>(token);
@@ -48,9 +56,7 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Invalid access token claims');
     }
 
-    request.user = { id: payload.sub, role: payload.role };
-
-    return true;
+    return { id: payload.sub, role: payload.role };
   }
 
   private extractBearerToken(request: RequestWithUser): string | undefined {
