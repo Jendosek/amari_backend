@@ -1,0 +1,1 @@
+export const RECENTLY_VIEWED_LIMIT = 30;
