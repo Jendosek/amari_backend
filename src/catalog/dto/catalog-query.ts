@@ -16,6 +16,7 @@ import { PaginationQueryDto } from '../../common/dto/pagination-query.dto';
 import { ToBoolean, ToList, Trim } from '../../common/query-transforms';
 
 export enum CatalogSort {
+  RELEVANCE = 'relevance',
   NEWEST = 'newest',
   PRICE_ASC = 'price_asc',
   PRICE_DESC = 'price_desc',
@@ -31,11 +32,14 @@ export class CatalogScopeQueryDto {
   @Matches(/^[a-z0-9-]{1,100}$/, { message: 'category must be a slug' })
   category?: string;
 
-  @ApiPropertyOptional({ description: 'Part of the name', example: 'сукня' })
+  @ApiPropertyOptional({
+    description: 'Words of the name; typos are allowed',
+    example: 'сукня',
+  })
   @IsOptional()
   @Trim()
   @IsString()
-  @Length(1, 100)
+  @Length(2, 100)
   search?: string;
 }
 
@@ -101,8 +105,11 @@ export class CatalogQueryDto extends IntersectionType(
   @IsBoolean()
   bestseller?: boolean;
 
-  @ApiPropertyOptional({ enum: CatalogSort, default: CatalogSort.NEWEST })
+  @ApiPropertyOptional({
+    enum: CatalogSort,
+    description: 'Default: relevance with search, newest without',
+  })
   @IsOptional()
   @IsEnum(CatalogSort)
-  sort: CatalogSort = CatalogSort.NEWEST;
+  sort?: CatalogSort;
 }

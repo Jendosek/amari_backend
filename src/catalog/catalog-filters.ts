@@ -1,28 +1,24 @@
 import { Prisma } from '../generated/prisma/client';
-import {
-  CatalogQueryDto,
-  CatalogScopeQueryDto,
-  CatalogSort,
-} from './dto/catalog-query';
+import { CatalogQueryDto, CatalogSort } from './dto/catalog-query';
 
-export function buildScopeWhere(
-  query: CatalogScopeQueryDto,
-  categoryIds?: string[],
-): Prisma.ProductWhereInput {
+export interface CatalogScope {
+  categoryIds?: string[];
+  searchIds?: string[];
+}
+
+export function buildScopeWhere(scope: CatalogScope): Prisma.ProductWhereInput {
   return {
     isActive: true,
-    ...(categoryIds && { categoryId: { in: categoryIds } }),
-    ...(query.search && {
-      name: { contains: query.search, mode: 'insensitive' },
-    }),
+    ...(scope.categoryIds && { categoryId: { in: scope.categoryIds } }),
+    ...(scope.searchIds && { id: { in: scope.searchIds } }),
   };
 }
 
 export function buildCatalogWhere(
   query: CatalogQueryDto,
-  categoryIds?: string[],
+  scope: CatalogScope = {},
 ): Prisma.ProductWhereInput {
-  const where: Prisma.ProductWhereInput = buildScopeWhere(query, categoryIds);
+  const where: Prisma.ProductWhereInput = buildScopeWhere(scope);
 
   if (query.priceMin !== undefined || query.priceMax !== undefined) {
     where.price = { gte: query.priceMin, lte: query.priceMax };
@@ -54,6 +50,15 @@ export function buildCatalogWhere(
   return where;
 }
 
+export function effectiveSort(query: CatalogQueryDto): CatalogSort {
+  if (!query.search) {
+    return query.sort && query.sort !== CatalogSort.RELEVANCE
+      ? query.sort
+      : CatalogSort.NEWEST;
+  }
+  return query.sort ?? CatalogSort.RELEVANCE;
+}
+
 export function catalogOrderBy(
   sort: CatalogSort,
 ): Prisma.ProductOrderByWithRelationInput[] {
@@ -64,7 +69,6 @@ export function catalogOrderBy(
       return [{ price: 'desc' }, { id: 'desc' }];
     case CatalogSort.POPULAR:
       return [{ popularity: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }];
-    case CatalogSort.NEWEST:
     default:
       return [{ createdAt: 'desc' }, { id: 'desc' }];
   }

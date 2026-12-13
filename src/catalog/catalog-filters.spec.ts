@@ -5,6 +5,7 @@ import {
   buildCatalogWhere,
   catalogOrderBy,
   compareSizes,
+  effectiveSort,
 } from './catalog-filters';
 import { CatalogQueryDto, CatalogSort } from './dto/catalog-query';
 
@@ -12,10 +13,10 @@ const parse = (raw: Record<string, unknown>) =>
   plainToInstance(CatalogQueryDto, raw);
 
 describe('CatalogQueryDto', () => {
-  it('has defaults: first page, newest first', () => {
+  it('has defaults: first page of 20', () => {
     const query = parse({});
 
-    expect(query).toMatchObject({ page: 1, limit: 20, sort: 'newest' });
+    expect(query).toMatchObject({ page: 1, limit: 20 });
     expect(validateSync(query)).toEqual([]);
   });
 
@@ -44,6 +45,7 @@ describe('CatalogQueryDto', () => {
     { priceMin: '-1' },
     { category: 'Жінки' },
     { search: '   ' },
+    { search: 'с' },
   ])('rejects %j', (raw) => {
     expect(validateSync(parse(raw)).length).toBeGreaterThan(0);
   });
@@ -54,11 +56,13 @@ describe('buildCatalogWhere', () => {
     expect(buildCatalogWhere(parse({}))).toEqual({ isActive: true });
   });
 
-  it('limits to the given categories and searches the name', () => {
-    expect(buildCatalogWhere(parse({ search: 'сукня' }), ['a', 'b'])).toEqual({
+  it('limits to the category and to products found by search', () => {
+    const scope = { categoryIds: ['c1', 'c2'], searchIds: ['p1'] };
+
+    expect(buildCatalogWhere(parse({}), scope)).toEqual({
       isActive: true,
-      categoryId: { in: ['a', 'b'] },
-      name: { contains: 'сукня', mode: 'insensitive' },
+      categoryId: { in: ['c1', 'c2'] },
+      id: { in: ['p1'] },
     });
   });
 
@@ -89,6 +93,21 @@ describe('buildCatalogWhere', () => {
         },
       },
     });
+  });
+});
+
+describe('effectiveSort', () => {
+  it('orders search results by relevance unless a sort is picked', () => {
+    expect(effectiveSort(parse({ search: 'сукня' }))).toBe('relevance');
+    expect(effectiveSort(parse({ search: 'сукня', sort: 'price_asc' }))).toBe(
+      'price_asc',
+    );
+  });
+
+  it('falls back to newest without search', () => {
+    expect(effectiveSort(parse({}))).toBe('newest');
+    expect(effectiveSort(parse({ sort: 'relevance' }))).toBe('newest');
+    expect(effectiveSort(parse({ sort: 'popular' }))).toBe('popular');
   });
 });
 

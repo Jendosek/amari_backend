@@ -14,6 +14,7 @@ import { CategoriesModule } from './categories/categories.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { ProductsModule } from './products/products.module';
 import { CatalogModule } from './catalog/catalog.module';
+import { SearchModule } from './search/search.module';
 
 @Module({
   imports: [
@@ -29,7 +30,8 @@ import { CatalogModule } from './catalog/catalog.module';
     CategoriesModule,
     UploadsModule,
     ProductsModule,
-    CatalogModule
+    CatalogModule,
+    SearchModule,
   ],
   controllers: [AppController],
   providers: [

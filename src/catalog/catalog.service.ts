@@ -6,11 +6,14 @@ import {
 } from '@nestjs/common';
 import { CategoriesService } from '../categories/categories.service';
 import { toSkipTake } from '../common/dto/pagination-query.dto';
+import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecentlyViewedService } from '../recently-viewed/recently-viewed.service';
+import { SearchService } from '../search/search.service';
 import {
   CATALOG_CARD_SELECT,
   CATALOG_DETAILS_SELECT,
+  CatalogCardEntity,
   CatalogFiltersResponse,
   CatalogProductDetails,
   CatalogProductListResponse,
@@ -20,10 +23,16 @@ import {
 import {
   buildCatalogWhere,
   buildScopeWhere,
+  CatalogScope,
   catalogOrderBy,
   compareSizes,
+  effectiveSort,
 } from './catalog-filters';
-import { CatalogQueryDto, CatalogScopeQueryDto } from './dto/catalog-query';
+import {
+  CatalogQueryDto,
+  CatalogScopeQueryDto,
+  CatalogSort,
+} from './dto/catalog-query';
 
 @Injectable()
 export class CatalogService {
@@ -33,7 +42,8 @@ export class CatalogService {
     private readonly prisma: PrismaService,
     private readonly categoriesService: CategoriesService,
     private readonly recentlyViewed: RecentlyViewedService,
-  ) {}
+    private readonly searchService: SearchService,
+  ) { }
 
   async findAll(
     query: CatalogQueryDto,
@@ -49,16 +59,14 @@ export class CatalogService {
       );
     }
 
-    const where = buildCatalogWhere(query, await this.categoryIds(query));
-    const [products, total] = await this.prisma.$transaction([
-      this.prisma.product.findMany({
-        where,
-        select: CATALOG_CARD_SELECT,
-        orderBy: catalogOrderBy(query.sort),
-        ...toSkipTake(query),
-      }),
-      this.prisma.product.count({ where }),
-    ]);
+    const scope = await this.resolveScope(query);
+    const where = buildCatalogWhere(query, scope);
+    const sort = effectiveSort(query);
+
+    const { products, total } =
+      sort === CatalogSort.RELEVANCE && scope.searchIds
+        ? await this.findPageByRelevance(where, scope.searchIds, query)
+        : await this.findPage(where, sort, query);
 
     const wishlist = await this.wishlistIds(
       userId,
@@ -75,7 +83,7 @@ export class CatalogService {
   async getFilters(
     query: CatalogScopeQueryDto,
   ): Promise<CatalogFiltersResponse> {
-    const productWhere = buildScopeWhere(query, await this.categoryIds(query));
+    const productWhere = buildScopeWhere(await this.resolveScope(query));
 
     const [variants, colors, prices] = await this.prisma.$transaction([
       this.prisma.productVariant.findMany({
@@ -129,6 +137,53 @@ export class CatalogService {
     return toCatalogDetails(product, wishlist.has(product.id));
   }
 
+  private async findPage(
+    where: Prisma.ProductWhereInput,
+    sort: CatalogSort,
+    query: CatalogQueryDto,
+  ): Promise<{ products: CatalogCardEntity[]; total: number }> {
+    const [products, total] = await this.prisma.$transaction([
+      this.prisma.product.findMany({
+        where,
+        select: CATALOG_CARD_SELECT,
+        orderBy: catalogOrderBy(sort),
+        ...toSkipTake(query),
+      }),
+      this.prisma.product.count({ where }),
+    ]);
+    return { products, total };
+  }
+
+  private async findPageByRelevance(
+    where: Prisma.ProductWhereInput,
+    rankedIds: string[],
+    query: CatalogQueryDto,
+  ): Promise<{ products: CatalogCardEntity[]; total: number }> {
+    const matching = await this.prisma.product.findMany({
+      where,
+      select: { id: true },
+    });
+    const rank = new Map(rankedIds.map((id, index) => [id, index]));
+    const ordered = matching
+      .map((p) => p.id)
+      .sort((a, b) => rank.get(a)! - rank.get(b)!);
+
+    const { skip, take } = toSkipTake(query);
+    const pageIds = ordered.slice(skip, skip + take);
+    const cards = await this.prisma.product.findMany({
+      where: { id: { in: pageIds } },
+      select: CATALOG_CARD_SELECT,
+    });
+
+    const byId = new Map(cards.map((card) => [card.id, card]));
+    return {
+      products: pageIds
+        .map((id) => byId.get(id))
+        .filter((card) => card !== undefined),
+      total: ordered.length,
+    };
+  }
+
   private async recordView(productId: string, userId?: string): Promise<void> {
     try {
       await this.prisma.product.update({
@@ -157,9 +212,15 @@ export class CatalogService {
     return new Set(items.map((item) => item.productId));
   }
 
-  private categoryIds(query: CatalogScopeQueryDto) {
-    return query.category
-      ? this.categoriesService.findSubtreeIds(query.category)
-      : Promise.resolve(undefined);
+  private async resolveScope(
+    query: CatalogScopeQueryDto,
+  ): Promise<CatalogScope> {
+    const [categoryIds, searchIds] = await Promise.all([
+      query.category
+        ? this.categoriesService.findSubtreeIds(query.category)
+        : undefined,
+      query.search ? this.searchService.findProductIds(query.search) : undefined,
+    ]);
+    return { categoryIds, searchIds };
   }
 }
