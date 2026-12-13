@@ -7,19 +7,25 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 
 describe('JwtAuthGuard', () => {
   const jwt = new JwtService({ secret: 'guard-test-secret' });
-  const guard = new JwtAuthGuard(jwt, new Reflector());
+  const reflector = new Reflector();
+  const guard = new JwtAuthGuard(jwt, reflector);
 
-  function context(payload: object) {
+  function contextWithHeader(authorization?: string) {
     const request = {
-      headers: { authorization: `Bearer ${jwt.sign(payload)}` },
+      headers: authorization ? { authorization } : {},
     } as RequestWithUser;
     const ctx = {
-      getHandler: () => function handler() {},
-      getClass: () => class Controller {},
+      getHandler: () => function handler() { },
+      getClass: () => class Controller { },
       switchToHttp: () => ({ getRequest: () => request }),
     } as unknown as ExecutionContext;
     return { request, ctx };
   }
+
+  const context = (payload: object) =>
+    contextWithHeader(`Bearer ${jwt.sign(payload)}`);
+
+  afterEach(() => jest.restoreAllMocks());
 
   it('accepts a signed token with valid user claims', async () => {
     const { request, ctx } = context({ sub: 'user-1', role: Role.USER });
@@ -49,13 +55,36 @@ describe('JwtAuthGuard', () => {
       },
     } as RequestWithUser;
     const ctx = {
-      getHandler: () => function handler() {},
-      getClass: () => class Controller {},
+      getHandler: () => function handler() { },
+      getClass: () => class Controller { },
       switchToHttp: () => ({ getRequest: () => request }),
     } as unknown as ExecutionContext;
 
     await expect(guard.canActivate(ctx)).rejects.toThrow(
       'Access token is invalid or expired',
     );
+  });
+  describe('on @Public() routes', () => {
+    beforeEach(() => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(true);
+    });
+
+    it('lets a guest in without a token', async () => {
+      const { request, ctx } = contextWithHeader();
+      await expect(guard.canActivate(ctx)).resolves.toBe(true);
+      expect(request.user).toBeUndefined();
+    });
+
+    it('adds the user when a valid token is sent', async () => {
+      const { request, ctx } = context({ sub: 'user-1', role: Role.USER });
+      await expect(guard.canActivate(ctx)).resolves.toBe(true);
+      expect(request.user).toEqual({ id: 'user-1', role: Role.USER });
+    });
+
+    it('treats an invalid token as a guest instead of 401', async () => {
+      const { request, ctx } = contextWithHeader('Bearer broken.token.here');
+      await expect(guard.canActivate(ctx)).resolves.toBe(true);
+      expect(request.user).toBeUndefined();
+    });
   });
 });

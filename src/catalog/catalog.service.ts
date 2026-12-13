@@ -1,12 +1,21 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { CategoriesService } from '../categories/categories.service';
 import { toSkipTake } from '../common/dto/pagination-query.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { RecentlyViewedService } from '../recently-viewed/recently-viewed.service';
 import {
   CATALOG_CARD_SELECT,
+  CATALOG_DETAILS_SELECT,
   CatalogFiltersResponse,
+  CatalogProductDetails,
   CatalogProductListResponse,
   toCatalogCard,
+  toCatalogDetails,
 } from './catalog-response';
 import {
   buildCatalogWhere,
@@ -18,12 +27,18 @@ import { CatalogQueryDto, CatalogScopeQueryDto } from './dto/catalog-query';
 
 @Injectable()
 export class CatalogService {
+  private readonly logger = new Logger(CatalogService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly categoriesService: CategoriesService,
+    private readonly recentlyViewed: RecentlyViewedService,
   ) {}
 
-  async findAll(query: CatalogQueryDto): Promise<CatalogProductListResponse> {
+  async findAll(
+    query: CatalogQueryDto,
+    userId?: string,
+  ): Promise<CatalogProductListResponse> {
     if (
       query.priceMin !== undefined &&
       query.priceMax !== undefined &&
@@ -45,8 +60,12 @@ export class CatalogService {
       this.prisma.product.count({ where }),
     ]);
 
+    const wishlist = await this.wishlistIds(
+      userId,
+      products.map((p) => p.id),
+    );
     return {
-      items: products.map(toCatalogCard),
+      items: products.map((p) => toCatalogCard(p, wishlist)),
       total,
       page: query.page,
       limit: query.limit,
@@ -89,6 +108,53 @@ export class CatalogService {
       priceMin: prices._min.price,
       priceMax: prices._max.price,
     };
+  }
+
+  async findBySlug(
+    slug: string,
+    userId?: string,
+  ): Promise<CatalogProductDetails> {
+    const product = await this.prisma.product.findFirst({
+      where: { slug, isActive: true },
+      select: CATALOG_DETAILS_SELECT,
+    });
+    if (!product) {
+      throw new NotFoundException('Product not found');
+    }
+
+    const [wishlist] = await Promise.all([
+      this.wishlistIds(userId, [product.id]),
+      this.recordView(product.id, userId),
+    ]);
+    return toCatalogDetails(product, wishlist.has(product.id));
+  }
+
+  private async recordView(productId: string, userId?: string): Promise<void> {
+    try {
+      await this.prisma.product.update({
+        where: { id: productId },
+        data: { viewCount: { increment: 1 }, popularity: { increment: 1 } },
+      });
+      if (userId) {
+        await this.recentlyViewed.record(userId, productId);
+      }
+    } catch (error) {
+      this.logger.warn(`Failed to record a view of ${productId}`, error);
+    }
+  }
+
+  private async wishlistIds(
+    userId: string | undefined,
+    productIds: string[],
+  ): Promise<Set<string>> {
+    if (!userId || productIds.length === 0) {
+      return new Set();
+    }
+    const items = await this.prisma.wishlistItem.findMany({
+      where: { userId, productId: { in: productIds } },
+      select: { productId: true },
+    });
+    return new Set(items.map((item) => item.productId));
   }
 
   private categoryIds(query: CatalogScopeQueryDto) {
