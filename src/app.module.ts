@@ -15,6 +15,7 @@ import { UploadsModule } from './uploads/uploads.module';
 import { ProductsModule } from './products/products.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { SearchModule } from './search/search.module';
+import { WishlistModule } from './wishlist/wishlist.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { SearchModule } from './search/search.module';
     ProductsModule,
     CatalogModule,
     SearchModule,
+    WishlistModule,
   ],
   controllers: [AppController],
   providers: [
