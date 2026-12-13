@@ -6,6 +6,10 @@ export interface CatalogScope {
   searchIds?: string[];
 }
 
+export const IN_STOCK: Prisma.ProductWhereInput = {
+  colors: { some: { variants: { some: { stock: { gt: 0 } } } } },
+};
+
 export function buildScopeWhere(scope: CatalogScope): Prisma.ProductWhereInput {
   return {
     isActive: true,

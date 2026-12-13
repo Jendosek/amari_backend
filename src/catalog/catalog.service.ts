@@ -33,6 +33,7 @@ import {
   CatalogScopeQueryDto,
   CatalogSort,
 } from './dto/catalog-query';
+import { loadWishlistIds } from './wishlist-flags';
 
 @Injectable()
 export class CatalogService {
@@ -43,7 +44,7 @@ export class CatalogService {
     private readonly categoriesService: CategoriesService,
     private readonly recentlyViewed: RecentlyViewedService,
     private readonly searchService: SearchService,
-  ) { }
+  ) {}
 
   async findAll(
     query: CatalogQueryDto,
@@ -68,7 +69,8 @@ export class CatalogService {
         ? await this.findPageByRelevance(where, scope.searchIds, query)
         : await this.findPage(where, sort, query);
 
-    const wishlist = await this.wishlistIds(
+    const wishlist = await loadWishlistIds(
+      this.prisma,
       userId,
       products.map((p) => p.id),
     );
@@ -131,7 +133,7 @@ export class CatalogService {
     }
 
     const [wishlist] = await Promise.all([
-      this.wishlistIds(userId, [product.id]),
+      loadWishlistIds(this.prisma, userId, [product.id]),
       this.recordView(product.id, userId),
     ]);
     return toCatalogDetails(product, wishlist.has(product.id));
@@ -198,20 +200,6 @@ export class CatalogService {
     }
   }
 
-  private async wishlistIds(
-    userId: string | undefined,
-    productIds: string[],
-  ): Promise<Set<string>> {
-    if (!userId || productIds.length === 0) {
-      return new Set();
-    }
-    const items = await this.prisma.wishlistItem.findMany({
-      where: { userId, productId: { in: productIds } },
-      select: { productId: true },
-    });
-    return new Set(items.map((item) => item.productId));
-  }
-
   private async resolveScope(
     query: CatalogScopeQueryDto,
   ): Promise<CatalogScope> {
@@ -219,7 +207,9 @@ export class CatalogService {
       query.category
         ? this.categoriesService.findSubtreeIds(query.category)
         : undefined,
-      query.search ? this.searchService.findProductIds(query.search) : undefined,
+      query.search
+        ? this.searchService.findProductIds(query.search)
+        : undefined,
     ]);
     return { categoryIds, searchIds };
   }
