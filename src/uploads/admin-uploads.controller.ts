@@ -33,6 +33,7 @@ import { CloudinaryService } from './cloudinary.service';
 import { DeleteImageDto } from './dto/delete-image.dto';
 import { UploadedImageDto } from './dto/uploaded-image.dto';
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE_BYTES } from './upload.constants';
+import { UploadQueryDto } from './dto/upload-query';
 
 @ApiTags('admin / uploads')
 @ApiBearerAuth()
@@ -49,7 +50,9 @@ export class AdminUploadsController {
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: MAX_IMAGE_SIZE_BYTES } }),
   )
-  @ApiOperation({ summary: 'Upload a product photo to Cloudinary' })
+  @ApiOperation({
+    summary: 'Upload a product or page photo to Cloudinary',
+  })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
     schema: {
@@ -72,14 +75,15 @@ export class AdminUploadsController {
       }),
     )
     file: Express.Multer.File,
+    @Query() { folder }: UploadQueryDto,
   ): Promise<UploadedImageDto> {
-    return this.cloudinary.uploadImage(file.buffer);
+    return this.cloudinary.uploadImage(file.buffer, folder);
   }
 
   @Delete()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: 'Delete an uploaded photo that was not saved to a product',
+        summary: 'Delete an uploaded photo that was not saved',
   })
   @ApiNoContentResponse({ description: 'Deleted (or already absent)' })
   @ApiBadRequestResponse({

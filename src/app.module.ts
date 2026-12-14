@@ -16,6 +16,7 @@ import { ProductsModule } from './products/products.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { SearchModule } from './search/search.module';
 import { WishlistModule } from './wishlist/wishlist.module';
+import { ContentModule } from './content/content.module';
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { WishlistModule } from './wishlist/wishlist.module';
     CatalogModule,
     SearchModule,
     WishlistModule,
+    ContentModule,
   ],
   controllers: [AppController],
   providers: [
