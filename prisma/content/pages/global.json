@@ -1,0 +1,90 @@
+{
+  "title": "Спільні блоки",
+  "seoDescription": "Хедер, рядок сервісів і футер: показуються на всіх сторінках",
+  "blocks": [
+    {
+      "type": "headerNav",
+      "data": {
+        "items": [
+          { "text": "Категорії", "link": { "type": "catalog", "query": {} } },
+          { "text": "Новинки", "link": { "type": "catalog", "query": { "new": true } } },
+          { "text": "Акції", "link": { "type": "catalog", "query": { "sale": true } } },
+          { "text": "Блог", "link": { "type": "page", "slug": "blog" } },
+          { "text": "Про нас", "link": { "type": "page", "slug": "about" } }
+        ]
+      }
+    },
+    {
+      "type": "serviceLinks",
+      "data": {
+        "items": [
+          {
+            "title": "Доставка по Україні",
+            "text": "Способи, умови та строки доставки",
+            "link": { "type": "page", "slug": "delivery" }
+          },
+          {
+            "title": "Обмін і повернення",
+            "text": "Усе, що потрібно знати перед покупкою",
+            "link": { "type": "page", "slug": "returns" }
+          },
+          {
+            "title": "Ми поруч",
+            "text": "Напишіть нам: hello@amari.ua",
+            "link": { "type": "external", "url": "mailto:hello@amari.ua" }
+          }
+        ]
+      }
+    },
+    {
+      "type": "footer",
+      "data": {
+        "label": "AMARI / BEYOND THE OBVIOUS.",
+        "tagline": "Інший погляд на звичне.\nБільше простору для вас.",
+        "email": "hello@amari.ua",
+        "columns": [
+          {
+            "title": "Каталог",
+            "links": [
+              { "text": "Жінкам", "link": { "type": "category", "slug": "zhinky" } },
+              { "text": "Чоловікам", "link": { "type": "category", "slug": "choloviky" } },
+              { "text": "Новинки", "link": { "type": "catalog", "query": { "new": true } } },
+              { "text": "Взуття та аксесуари", "link": { "type": "category", "slug": "zhinky-vzuttia" } }
+            ]
+          },
+          {
+            "title": "Допомога",
+            "links": [
+              { "text": "Доставка й оплата", "link": { "type": "page", "slug": "delivery" } },
+              { "text": "Обмін і повернення", "link": { "type": "page", "slug": "returns" } },
+              { "text": "Розмірна сітка", "link": { "type": "page", "slug": "size-guide" } },
+              { "text": "Догляд за речами", "link": { "type": "page", "slug": "care" } }
+            ]
+          },
+          {
+            "title": "Про бренд",
+            "links": [
+              { "text": "Історія AMARI", "link": { "type": "page", "slug": "about" } },
+              { "text": "Колекції", "link": { "type": "page", "slug": "blog" } },
+              { "text": "Контакти", "link": { "type": "page", "slug": "contacts" } },
+              { "text": "Питання та відповіді", "link": { "type": "page", "slug": "faq" } }
+            ]
+          },
+          {
+            "title": "Соцмережі",
+            "links": [
+              { "text": "Instagram", "link": { "type": "external", "url": "https://www.instagram.com/" } },
+              { "text": "Pinterest", "link": { "type": "external", "url": "https://www.pinterest.com/" } },
+              { "text": "TikTok", "link": { "type": "external", "url": "https://www.tiktok.com/" } }
+            ]
+          }
+        ],
+        "copyright": "© 2026 AMARI. Усі права захищені.",
+        "legalLinks": [
+          { "text": "Політика конфіденційності", "link": { "type": "page", "slug": "privacy" } },
+          { "text": "Публічна оферта", "link": { "type": "page", "slug": "terms" } }
+        ]
+      }
+    }
+  ]
+}

@@ -82,4 +82,28 @@ describe('CloudinaryService', () => {
             resource_type: 'image',
         });
     });
+    it('uploads a named photo without overwriting an existing one', async () => {
+        mockUpload(undefined, {
+            secure_url: 'https://res.cloudinary.com/demo/image/upload/v1/h.jpg',
+            public_id: 'amari-dev/content/home/hero-1-3f9a1c2b',
+            width: 1600,
+            height: 900,
+        });
+
+        await expect(
+            service.uploadNamedImage(
+                Buffer.from('img'),
+                'content',
+                'home/hero-1-3f9a1c2b',
+            ),
+        ).resolves.toMatchObject({
+            publicId: 'amari-dev/content/home/hero-1-3f9a1c2b',
+        });
+        expect(uploadStream.mock.calls[0][0]).toEqual({
+            folder: 'amari-dev/content',
+            resource_type: 'image',
+            public_id: 'home/hero-1-3f9a1c2b',
+            overwrite: false,
+        });
+    });
 });

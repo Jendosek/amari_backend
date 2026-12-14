@@ -1,6 +1,10 @@
 import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
+import {
+  v2 as cloudinary,
+  UploadApiOptions,
+  UploadApiResponse,
+} from 'cloudinary';
 import { UploadFolder } from './upload.constants';
 
 export interface UploadedImage {
@@ -47,6 +51,23 @@ export class CloudinaryService {
     }
   }
 
+  async uploadNamedImage(
+    file: Buffer,
+    subfolder: UploadFolder,
+    name: string,
+  ): Promise<UploadedImage> {
+    const result = await this.uploadBuffer(file, subfolder, {
+      public_id: name,
+      overwrite: false,
+    });
+    return {
+      url: result.secure_url,
+      publicId: result.public_id,
+      width: result.width,
+      height: result.height,
+    };
+  }
+
   async deleteImage(publicId: string): Promise<void> {
     try {
       await cloudinary.uploader.destroy(publicId, { invalidate: true });
@@ -58,11 +79,16 @@ export class CloudinaryService {
   private uploadBuffer(
     file: Buffer,
     subfolder: UploadFolder,
+    extra: UploadApiOptions = {},
   ): Promise<UploadApiResponse> {
     return new Promise((resolve, reject) => {
       cloudinary.uploader
         .upload_stream(
-          { folder: `${this.folder}/${subfolder}`, resource_type: 'image' },
+          {
+            folder: `${this.folder}/${subfolder}`,
+            resource_type: 'image',
+            ...extra,
+          },
           (error, result) => {
             if (error || !result) {
               reject(error ?? new Error('Empty Cloudinary response'));

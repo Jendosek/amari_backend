@@ -1,0 +1,135 @@
+{
+  "title": "Головна",
+  "seoDescription": "AMARI — сучасний одяг для жінок і чоловіків. Нова колекція SS’25: за межами очевидного.",
+  "blocks": [
+    {
+      "type": "heroSlider",
+      "data": {
+        "slides": [
+          {
+            "eyebrow": "Нова колекція SS’25",
+            "title": "За межами очевидного.",
+            "buttonText": "Переглянути колекцію",
+            "link": { "type": "catalog", "query": { "new": true } },
+            "imageDesktop": { "file": "home/hero-1.png", "alt": "Чоловік і жінка в денімі на бетонному майданчику" },
+            "theme": "light"
+          },
+          {
+            "eyebrow": "Жіноча колекція",
+            "title": "Витонченість у кожній деталі.",
+            "buttonText": "Переглянути колекцію",
+            "link": { "type": "category", "slug": "zhinky" },
+            "imageDesktop": { "file": "home/gallery-2.jpg", "alt": "Жінка й чоловік у темних костюмах серед металевих скульптур" },
+            "theme": "light"
+          },
+          {
+            "eyebrow": "Чоловіча колекція",
+            "title": "Свобода бути собою.",
+            "buttonText": "Переглянути колекцію",
+            "link": { "type": "category", "slug": "choloviky" },
+            "imageDesktop": { "file": "home/gallery-3.jpg", "alt": "Жінка в об’ємному темному образі серед скульптур" },
+            "theme": "light"
+          }
+        ]
+      }
+    },
+    {
+      "type": "categoryLinks",
+      "data": {
+        "items": [
+          { "title": "Чоловіки", "subtitle": "Дивитись чоловічий одяг", "link": { "type": "category", "slug": "choloviky" } },
+          { "title": "Жінки", "subtitle": "Дивитись жіночий одяг", "link": { "type": "category", "slug": "zhinky" } },
+          { "title": "Новинки", "subtitle": "Дивитись усі новинки", "link": { "type": "catalog", "query": { "new": true } } }
+        ]
+      }
+    },
+    {
+      "type": "lookbook",
+      "data": {
+        "title": "Нові образи вже тут",
+        "text": "Нова колекція AMARI — це поєднання сучасних силуетів, виразних деталей та актуальних відтінків.",
+        "buttonText": "Переглянути колекцію",
+        "link": { "type": "catalog", "query": { "new": true } },
+        "tabs": [
+          {
+            "label": "Жінки",
+            "looks": [
+              { "image": { "file": "home/look-women-1.png", "alt": "Світлий топ і широкі карго-штани" }, "productSlug": "svitla-lehkist" },
+              { "image": { "file": "home/look-women-2.png", "alt": "Коричневий топ, плісована міні-спідниця і високі чоботи" }, "productSlug": "miska-muza" },
+              { "image": { "file": "home/look-women-3.png", "alt": "Пуховик і довга джинсова спідниця з розрізом" }, "productSlug": "denim-i-obiem" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "editorialGallery",
+      "data": {
+        "title": "Чоловіча та жіноча колекції",
+        "text": "Два погляди на сучасний стиль, об’єднані спільною естетикою. Різні характери, силуети та індивідуальність у кожному образі.",
+        "images": [
+          { "file": "home/gallery-1.jpg", "alt": "Пара в темних шкіряних куртках, деталі образу" },
+          { "file": "home/gallery-2.jpg", "alt": "Жінка й чоловік у темних костюмах серед металевих скульптур" },
+          { "file": "home/gallery-3.jpg", "alt": "Жінка в об’ємному темному образі серед скульптур" }
+        ]
+      }
+    },
+    {
+      "type": "productRow",
+      "data": {
+        "title": "Найчастіше обирають",
+        "source": { "kind": "popular" },
+        "limit": 8
+      }
+    },
+    {
+      "type": "productRow",
+      "isVisible": false,
+      "data": {
+        "title": "Новинки",
+        "source": { "kind": "new" },
+        "limit": 8,
+        "buttonText": "Дивитись усі",
+        "link": { "type": "catalog", "query": { "new": true } }
+      }
+    },
+    {
+      "type": "collectionBanners",
+      "data": {
+        "items": [
+          {
+            "title": "Жіноча колекція",
+            "subtitle": "Витонченість у кожній деталі",
+            "buttonText": "Переглянути колекцію",
+            "link": { "type": "category", "slug": "zhinky" },
+            "image": { "file": "home/collection-women.jpg", "alt": "Світлий светр, шовкова хустка і ботильйони" }
+          },
+          {
+            "title": "Чоловіча колекція",
+            "subtitle": "Свобода бути собою",
+            "buttonText": "Переглянути колекцію",
+            "link": { "type": "category", "slug": "choloviky" },
+            "image": { "file": "home/collection-men.jpg", "alt": "Темний в’язаний светр, шарф і челсі" }
+          }
+        ]
+      }
+    },
+    {
+      "type": "brandInfo",
+      "data": {
+        "columns": [
+          {
+            "title": "Наша філософія",
+            "text": "**AMARI** — це більше, ніж одяг. Це спосіб виразити себе без зайвих слів. Ми віримо, що справжній стиль не потребує правил, а індивідуальність проявляється в деталях. Створюй власний стиль і залишайся собою."
+          },
+          {
+            "title": "Наш підхід",
+            "text": "Ми поєднуємо сучасні силуети, продумані форми та виразні деталі, створюючи речі, які легко стають частиною твого повсякденного стилю. **AMARI** — для тих, хто обирає власний шлях і не боїться експериментувати."
+          }
+        ],
+        "image": { "file": "home/philosophy.jpg", "alt": "Чоловік у шкіряній куртці та сірих джинсах на вулиці" },
+        "tagline": "За межами очевидного."
+      }
+    }
+  ]
+}
