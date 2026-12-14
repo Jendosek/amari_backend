@@ -196,3 +196,33 @@ model RecentlyViewed {
   @@index([userId, viewedAt(sort: Desc)])
   @@map("recently_viewed")
 }
+
+model ContentPage {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  slug           String   @unique
+  title          String
+  seoDescription String?  @map("seo_description")
+  isPublished    Boolean  @default(true) @map("is_published")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  blocks ContentBlock[]
+
+  @@map("content_pages")
+}
+
+model ContentBlock {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  pageId    String   @map("page_id") @db.Uuid
+  type      String
+  sortOrder Int      @map("sort_order")
+  isVisible Boolean  @default(true) @map("is_visible")
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  page ContentPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId, sortOrder])
+  @@map("content_blocks")
+}
