@@ -1,4 +1,4 @@
-import { IsIn, IsInt, Max, Min, ValidateIf } from 'class-validator';
+import { IsIn, IsInt, IsOptional, Max, Min, ValidateIf } from 'class-validator';
 import {
   ContentImage,
   ContentLink,
@@ -64,8 +64,12 @@ export class Look {
   @Nested(() => ContentImage)
   image: ContentImage;
 
+  @OptionalText(80)
+  title?: string;
+
+  @IsOptional()
   @Slug()
-  productSlug: string;
+  productSlug?: string;
 }
 
 export class LookbookTab {

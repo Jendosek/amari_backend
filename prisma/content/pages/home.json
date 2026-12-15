@@ -54,9 +54,9 @@
           {
             "label": "Жінки",
             "looks": [
-              { "image": { "file": "home/look-women-1.png", "alt": "Світлий топ і широкі карго-штани" }, "productSlug": "svitla-lehkist" },
-              { "image": { "file": "home/look-women-2.png", "alt": "Коричневий топ, плісована міні-спідниця і високі чоботи" }, "productSlug": "miska-muza" },
-              { "image": { "file": "home/look-women-3.png", "alt": "Пуховик і довга джинсова спідниця з розрізом" }, "productSlug": "denim-i-obiem" }
+              { "image": { "file": "home/look-women-1.png", "alt": "Світлий топ і широкі карго-штани" } },
+              { "image": { "file": "home/look-women-2.png", "alt": "Коричневий топ, плісована міні-спідниця і високі чоботи" }, "title": "Міська муза" },
+              { "image": { "file": "home/look-women-3.png", "alt": "Пуховик і довга джинсова спідниця з розрізом" } }
             ]
           }
         ]

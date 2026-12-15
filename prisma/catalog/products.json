@@ -1,0 +1,95 @@
+[
+  {
+    "slug": "drapirovanyi-top",
+    "name": "Драпірований топ",
+    "description": "Топ з асиметричним вирізом на одне плече та м'якими драпіруваннями по талії. Облягає силует і добре поєднується зі спідницями й широкими штанами.",
+    "composition": "95% віскоза, 5% еластан",
+    "care": "Делікатне прання при 30 °C. Не відбілювати. Прасувати на низькій температурі.",
+    "category": "zhinky-topy-ta-futbolky",
+    "price": 149000,
+    "oldPrice": 165000,
+    "isBestseller": true,
+    "popularity": 100,
+    "colors": [
+      {
+        "name": "Коричневий",
+        "hex": "#5B4636",
+        "images": ["catalog/images/drapirovanyi-top.png"],
+        "variants": [
+          { "size": "XS", "sku": "AM-DRTOP-BRN-XS", "stock": 4 },
+          { "size": "S", "sku": "AM-DRTOP-BRN-S", "stock": 12 },
+          { "size": "M", "sku": "AM-DRTOP-BRN-M", "stock": 2 },
+          { "size": "L", "sku": "AM-DRTOP-BRN-L", "stock": 0 }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "skulpturna-spidnytsia",
+    "name": "Скульптурна спідниця",
+    "description": "Міні-спідниця з багатошаровим асиметричним кроєм. Чіткі лінії та об'ємні складки створюють архітектурний силует.",
+    "composition": "68% поліестер, 30% віскоза, 2% еластан",
+    "care": "Прання при 30 °C. Прасувати через тканину.",
+    "category": "zhinky-spidnytsi",
+    "price": 185000,
+    "popularity": 90,
+    "colors": [
+      {
+        "name": "Чорний",
+        "hex": "#1A1A1A",
+        "images": ["catalog/images/skulpturna-spidnytsia.png"],
+        "variants": [
+          { "size": "XS", "sku": "AM-SKSKR-BLK-XS", "stock": 6 },
+          { "size": "S", "sku": "AM-SKSKR-BLK-S", "stock": 9 },
+          { "size": "M", "sku": "AM-SKSKR-BLK-M", "stock": 7 },
+          { "size": "L", "sku": "AM-SKSKR-BLK-L", "stock": 3 }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "shkirianyi-syluet",
+    "name": "Шкіряний силует",
+    "description": "Укорочена куртка з екошкіри з об'ємними рукавами, коміром-сорочкою та трикотажною резинкою внизу.",
+    "composition": "Верх: 100% поліуретан; основа: 100% поліестер",
+    "care": "Лише суха чистка. Не прасувати.",
+    "category": "zhinky-kurtky-ta-palta",
+    "price": 350000,
+    "isBestseller": true,
+    "popularity": 80,
+    "colors": [
+      {
+        "name": "Шоколадний",
+        "hex": "#4A3022",
+        "images": ["catalog/images/shkirianyi-syluet.png"],
+        "variants": [
+          { "size": "S", "sku": "AM-LTHR-CHC-S", "stock": 5 },
+          { "size": "M", "sku": "AM-LTHR-CHC-M", "stock": 8 },
+          { "size": "L", "sku": "AM-LTHR-CHC-L", "stock": 1 }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "bahatosharovyi-top",
+    "name": "Багатошаровий топ",
+    "description": "Асиметричний топ з відкритим плечем і нашарованими вставками. Короткий рукав, вільний низ.",
+    "composition": "92% бавовна, 8% еластан",
+    "care": "Прання при 30 °C, не віджимати сильно.",
+    "category": "zhinky-topy-ta-futbolky",
+    "price": 163000,
+    "popularity": 70,
+    "colors": [
+      {
+        "name": "Графітовий",
+        "hex": "#3C3C3C",
+        "images": ["catalog/images/bahatosharovyi-top.png"],
+        "variants": [
+          { "size": "XS", "sku": "AM-LAYTOP-GRF-XS", "stock": 3 },
+          { "size": "S", "sku": "AM-LAYTOP-GRF-S", "stock": 10 },
+          { "size": "M", "sku": "AM-LAYTOP-GRF-M", "stock": 10 }
+        ]
+      }
+    ]
+  }
+]
