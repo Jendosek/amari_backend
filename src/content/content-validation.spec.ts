@@ -57,6 +57,51 @@ describe('validateBlocks', () => {
     expect(Object.getPrototypeOf(editorial.data.image)).toBe(Object.prototype);
   });
 
+  it.each([undefined, null, []])(
+    'requires a single hero image object: %j',
+    (imageDesktop) => {
+      expect(() =>
+        validateBlocks([
+          block('heroSlider', {
+            slides: [{ title: 'T', theme: 'light', imageDesktop }],
+          }),
+        ]),
+      ).toThrow(BadRequestException);
+    },
+  );
+
+  it('rejects nested arrays in lists of content objects', () => {
+    expect(() =>
+      validateBlocks([
+        block('heroSlider', {
+          slides: [[{ title: 'T', theme: 'light', imageDesktop: image('a') }]],
+        }),
+      ]),
+    ).toThrow(BadRequestException);
+  });
+
+  it('requires product-row sources and category links', () => {
+    expect(() =>
+      validateBlocks([block('productRow', { title: 'T', limit: 8 })]),
+    ).toThrow(BadRequestException);
+    expect(() =>
+      validateBlocks([block('categoryLinks', { items: [{ title: 'T' }] })]),
+    ).toThrow(BadRequestException);
+  });
+
+  it('keeps optional fields and bare catalog links optional', () => {
+    expect(() =>
+      validateBlocks([
+        block('heroSlider', {
+          slides: [{ title: 'T', theme: 'light', imageDesktop: image('a') }],
+        }),
+        block('categoryLinks', {
+          items: [{ title: 'T', link: { type: 'catalog' } }],
+        }),
+      ]),
+    ).not.toThrow();
+  });
+
   it('reports every problem with its full path', () => {
     const messages = problems([
       block('richText', { markdown: 'ok' }),

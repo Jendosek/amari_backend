@@ -5,6 +5,8 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsDefined,
+  IsObject,
   IsIn,
   IsNotEmpty,
   IsOptional,
@@ -34,7 +36,7 @@ export const Slug = () =>
   Matches(SLUG_PATTERN, { message: '$property must be a slug' });
 
 export const Nested = <T>(type: () => new () => T) =>
-  applyDecorators(ValidateNested(), Type(type));
+  applyDecorators(IsDefined(), IsObject(), ValidateNested(), Type(type));
 
 export const OptionalNested = <T>(type: () => new () => T) =>
   applyDecorators(IsOptional(), Nested(type));
@@ -48,6 +50,7 @@ export const NestedList = <T>(
     IsArray(),
     ArrayMinSize(min),
     ArrayMaxSize(max),
+    IsObject({ each: true }),
     ValidateNested({ each: true }),
     Type(type),
   );
@@ -103,7 +106,7 @@ export class ContentLink {
   slug?: string;
 
   @ValidateIf((link: ContentLink) => link.type === 'catalog')
-  @Nested(() => CatalogLinkQuery)
+  @OptionalNested(() => CatalogLinkQuery)
   query?: CatalogLinkQuery;
 
   @ValidateIf((link: ContentLink) => link.type === 'external')
